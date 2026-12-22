@@ -1,0 +1,17 @@
+QWidget { font: 14px "DejaVu Sans"; color: #222744; }
+Window { background: #f4f4fa; }
+#brand { font-size: 26px; font-weight: bold; color: #5132cb; }
+#title { font-size: 22px; font-weight: bold; }
+#stat { background: #29254e; color: white; font-weight: bold; padding: 21px 14px; border-radius: 12px; }
+#tag { color: #614fa0; padding: 0 16px; }
+#hint { background: #fff0cf; color: #674510; padding: 15px; border-radius: 9px; }
+QPushButton, QSpinBox, QDoubleSpinBox, QLineEdit, QComboBox {
+    border: 1px solid #d6d3ec; background: white; padding: 11px; border-radius: 9px;
+}
+QPushButton { font-weight: bold; }
+QPushButton#accent { background: #5940d2; color: white; }
+QPushButton:hover { border-color: #7867ee; }
+QPushButton:disabled, QPushButton#accent:disabled { color: #6a6882; background: #e6e5f1; }
+QTableWidget { background: white; gridline-color: #efedf7; border: 0; selection-background-color: #e3dfff; selection-color: #372681; }
+QHeaderView::section { border: none; background: #ebe8fa; color: #484467; padding: 12px 3px; }
+QTableWidget::item { padding: 6px; }

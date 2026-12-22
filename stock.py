@@ -31,7 +31,7 @@ class Stock:
             CREATE INDEX IF NOT EXISTS history ON moves(code,day);
         """)
 
-    def create(self, code, title, initial, delay, today=None):
+    def create(self, code, title, initial, delay, today=None, terms=None):
         code = code.strip().upper()
         if not code or not title.strip() or initial < 0 or not 1 <= delay <= 90:
             raise ValueError("Vérifiez la référence, le nom, le stock et le délai.")
@@ -42,6 +42,8 @@ class Stock:
                                 (code, title.strip(), delay, stamp))
                 self.db.execute("INSERT INTO moves(code,day,delta) VALUES(?,?,?)",
                                 (code, stamp, initial))
+                if terms is not None:
+                    self.db.execute("INSERT INTO terms VALUES(?,?,?,?,?)", (code, *terms))
         except sqlite3.IntegrityError as exc:
             raise ValueError("Référence déjà utilisée.") from exc
 

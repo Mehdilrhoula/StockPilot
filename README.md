@@ -1,0 +1,34 @@
+# StockPilot
+
+Plan d’achat local sur 14 jours pour un commerce indépendant. Le besoin d’arbitrage sous contraintes apparaît dans [ERPNext #71610](https://github.com/frappe/erpnext/issues/71610). La démo teste l’hypothèse qu’un commerçant gagne à voir les ruptures résiduelles et le coût de chaque proposition ensemble. Elle ne démontre aucun gain financier réel.
+
+![Simulation](demo.png)
+
+## Lancement
+
+Python 3.12 et Qt pour Python (PySide6 Essentials sous licence libre LGPLv3). Internet requis pour installer les paquets. Sous Windows remplacer .venv/bin/python par .venv/Scripts/python.exe.
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py --demo
+```
+
+Sans --demo, stockage SQLite non chiffré dans StockPilot.sqlite du dossier personnel. La démo utilise une base fictive en mémoire. Pour créer une référence, saisir le coût par colis et la marge par unité après coût d’achat. Les conditions sont fixes dans cette version.
+
+## Parcours
+
+1. Comparer les propositions à 100 % et à 130 % de demande pour 250 € disponibles. Les manquants sont cumulés sur 14 jours, la rupture indique le premier jour où une vente est perdue.
+2. Enregistrer le plan. Les livraisons attendues sont locales, aucune commande ne part au fournisseur. Le plafond est un budget supplémentaire de simulation, réinitialisé au lancement. Ressaisir le montant encore disponible après chaque redémarrage.
+3. Confirmer chaque réception complète. Une ligne en retard ou due aujourd’hui doit être vérifiée et ne compte plus dans les livraisons futures.
+4. Saisir LT-210 ou utiliser un lecteur de codes en mode clavier, puis Entrée sur le clavier pour sélectionner. Les boutons Entrée et Sortie modifient le stock. Journal affiche les 20 derniers mouvements. Une sortie compte comme vente.
+
+## Assistant et limites
+
+Après sept journées complètes, le moteur ajuste un lissage exponentiel sur les 28 derniers jours complets au maximum. Il choisit le coefficient parmi quatre candidats selon l’erreur absolue cumulée. Avant cela il utilise la valeur initiale. Un jour sans sortie compte comme zéro, ce qui sous-estime la demande si le stock était épuisé. Le multiplicateur simule une variation uniforme.
+
+Un second moteur, déterministe, compare les lots par programmation dynamique. Il maximise la marge des ventes préservées à budget donné. Les arrivages précèdent les ventes du jour. Pas de report des ventes manquées, de frais fixes, de péremption, de coût de stockage ou de réceptions partielles. Les grandes simulations sont bornées pour préserver la mémoire. Pas de modèle génératif ou de service externe.
+
+## Validation
+
+Exécuter `.venv/bin/python -m unittest`. Douze tests sous Linux avec Qt hors écran, dont comparaison à une recherche exhaustive sur 40 jeux synthétiques, scanner simulé au clavier, variation de demande, commande et réception. Aucun lecteur physique testé.
