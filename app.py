@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
+from tradeoff import Tradeoff
 from delivery import Delivery
 from purchasing import Purchases, optimize
 from stock import Stock, demo
@@ -74,6 +75,8 @@ class Window(QWidget):
         heading = row(label("StockPilot", "brand"),
                       label("DÉMO   /   Épicerie" if preview else "Inventaire local", "tag"))
         heading.addStretch()
+        self.compare = button("Comparer les budgets", self.compare_plans)
+        heading.addWidget(self.compare)
         heading.addWidget(button("+ Nouvelle référence", self.create))
         root.addLayout(heading)
         root.addWidget(label("Plan d’achat   /   14 prochains jours", "title"))
@@ -85,7 +88,7 @@ class Window(QWidget):
         self.confirm = button("Enregistrer le plan", self.commit, "accent")
         root.addLayout(row(label("Budget disponible"), self.budget, label("Demande / normale"),
                            self.scenario, self.confirm))
-        self.stats = [label("", "stat") for _ in range(3)]
+        self.stats = [label("", role) for role in ("stat", "margin", "missing")]
         root.addLayout(row(*self.stats))
         self.table = QTableWidget(0, 7)
         self.table.setHorizontalHeaderLabels(
@@ -115,6 +118,14 @@ class Window(QWidget):
                            button("Partiel ou report", self.split)))
         self.refresh()
 
+    def compare_plans(self):
+        try:
+            dialog = Tradeoff(self.items, self.limit, self.stress, self)
+            if dialog.exec():
+                self.budget.setValue(dialog.cost / 100)
+        except ValueError as error:
+            QMessageBox.warning(self, "Simulation", str(error))
+
     def create(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("Nouvelle référence")
@@ -140,6 +151,7 @@ class Window(QWidget):
 
     def refresh(self):
         self.confirm.setEnabled(False)
+        self.compare.setEnabled(False)
         self.items = []
         self.table.setRowCount(0)
         self.deliveries.clear()
@@ -160,6 +172,7 @@ class Window(QWidget):
             return
         total = sum(o.cost for o in self.plan)
         self.confirm.setEnabled(total > 0)
+        self.compare.setEnabled(bool(self.items))
         self.stats[0].setText("Achats proposés     " + money(total))
         self.stats[1].setText("Marge préservée     " + money(sum(o.protected for o in self.plan)))
         self.stats[2].setText(f"Ventes non servies     {sum(o.missed for o in self.plan)} unités")

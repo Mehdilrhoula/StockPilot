@@ -40,3 +40,13 @@ Dans la démo, enregistrer le plan puis sélectionner une livraison et « Partie
 Les mouvements et le journal des réceptions sont enregistrés ensemble sous verrou SQLite. La table receipts est ajoutée au premier lancement. Les anciennes commandes clôturées restent clôturées sans reconstitution des réceptions historiques. Aucune commande externe ni modification de facture.
 
 ![Réception simulée](livraison.png)
+
+## Arbitrer le budget
+
+« Comparer les budgets » affiche uniquement les plans dont la marge estimée dépasse celle de tous les plans moins coûteux. L’analyse va jusqu’au budget majoré du plus grand de 100 € et 50 % du budget, dans la limite de saisie. Le curseur parcourt des paliers de marge, pas des montants régulièrement espacés. Le besoin de financement est calculé par rapport au plafond disponible, tandis que la variation de marge compare les plans optimisés.
+
+Dans la démo, à 259,50 €, la simulation privilégie le café. La marge augmente de 3,60 € mais deux ventes de moins sont servies. Ces estimations dépendent des données du commerçant. Appliquer reporte uniquement le budget. L’enregistrement de la commande reste séparé.
+
+Le brouillon fournisseur peut être reformulé par Ollama local sur 127.0.0.1:11434 avec qwen2.5:1.5b. Seule la consigne générique est utilisée. Aucun stock ni prix transmis. Relire le texte avant partage. Connecteur validé sur serveur simulé.
+
+![Paliers de marge](variantes.png)

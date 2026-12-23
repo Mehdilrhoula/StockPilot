@@ -63,7 +63,7 @@ def options(item, budget, stress):
         previous = lost
 
 
-def optimize(items, budget, stress=100):
+def efficient_plans(items, budget, stress=100):
     """Sac à dos à choix multiples. Éliminer les plans plus chers sans gain."""
     if budget < 0 or not 1 <= stress <= 300:
         raise ValueError("Budget ou scénario incorrect.")
@@ -87,6 +87,11 @@ def optimize(items, budget, stress=100):
             if candidates[cost][0] > best:
                 frontier[cost] = candidates[cost]
                 best = candidates[cost][0]
+    return frontier
+
+
+def optimize(items, budget, stress=100):
+    frontier = efficient_plans(items, budget, stress)
     return frontier[max(frontier)][1]
 
 

@@ -15,3 +15,12 @@ QPushButton:disabled, QPushButton#accent:disabled { color: #6a6882; background: 
 QTableWidget { background: white; gridline-color: #efedf7; border: 0; selection-background-color: #e3dfff; selection-color: #372681; }
 QHeaderView::section { border: none; background: #ebe8fa; color: #484467; padding: 12px 3px; }
 QTableWidget::item { padding: 6px; }
+Tradeoff { background: #f4f4fa; }
+#margin, #missing { font-weight: bold; padding: 21px 14px; border-radius: 12px; }
+#margin { background: #c9f4e3; color: #15574e; }
+#missing { background: #ffe4cd; color: #78350c; }
+QSlider::groove:horizontal { height: 8px; background: #dad7ef; border-radius: 4px; }
+QSlider::sub-page:horizontal { background: #6651c9; border-radius: 4px; }
+QSlider::handle:horizontal { width: 18px; margin: -5px 0; background: #352788; border-radius: 9px; }
+QSlider { min-height: 28px; }
+QPlainTextEdit { background: white; border: 1px solid #d6d3ec; border-radius: 9px; padding: 9px; }

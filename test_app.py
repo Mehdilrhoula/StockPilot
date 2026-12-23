@@ -61,3 +61,26 @@ class Workflow(unittest.TestCase):
         w.split()
         self.assertEqual(next(x.units for x in w.items if x.code == code), before + 2)
         self.assertEqual(next(r[2] for r in w.pending if r[0] == key), units - 2)
+
+    def test_efficient_plans(self):
+        from tradeoff import Tradeoff
+        from purchasing import optimize
+        w = self.window
+        dialog = Tradeoff(w.items, w.limit, w.stress, w)
+        self.assertEqual(dialog.cost, 25950)
+        self.assertIn("3,60 €", dialog.delta.text())
+        self.assertIn("-2", dialog.delta.text())
+        gains = [dialog.frontier[cost][0] for cost in dialog.costs]
+        self.assertEqual(gains, sorted(set(gains)))
+        for cost in dialog.costs[::5]:
+            plan = optimize(w.items, cost, w.stress)
+            self.assertEqual(sum(o.protected for o in plan), dialog.frontier[cost][0])
+        dialog.close()
+
+    def test_preview_is_not_an_order(self):
+        from PySide6.QtCore import QTimer
+        w = self.window
+        QTimer.singleShot(0, lambda: self.app.activeModalWidget().apply.click())
+        w.compare_plans()
+        self.assertEqual(w.limit, 25950)
+        self.assertFalse(w.planner.pending())
