@@ -1,4 +1,20 @@
-# StockPilot
+# StockPilot — Arbitrer le réassort
+
+Avec 9,50 € de budget supplémentaire, la marge simulée gagne 3,60 € mais deux ventes de moins sont servies.
+
+**Python 3.12 · PySide6 · 16 tests sous Linux** · [Démonstration vidéo](docs/demo.mp4)
+
+![Arbitrer le réassort](variantes.png)
+
+## Architecture et arbitrages
+
+Un programme dynamique compare les combinaisons de colis entiers et écarte les options dominées. La simulation intègre les livraisons partielles et les ventes perdues avant réception.
+
+[`app.py`](app.py) · [`delivery.py`](delivery.py) · [`local_writer.py`](local_writer.py) · [`purchasing.py`](purchasing.py) · [`stock.py`](stock.py) · [`tradeoff.py`](tradeoff.py)
+
+La marge sur quatorze jours dépend des hypothèses de demande. Le moteur limite la taille des calculs. Aucune commande externe.
+
+## Guide pratique
 
 Plan d’achat local sur 14 jours pour un commerce indépendant. Le besoin d’arbitrage sous contraintes apparaît dans [ERPNext #71610](https://github.com/frappe/erpnext/issues/71610). La démo teste l’hypothèse qu’un commerçant gagne à voir les ruptures résiduelles et le coût de chaque proposition ensemble. Elle ne démontre aucun gain financier réel.
 
