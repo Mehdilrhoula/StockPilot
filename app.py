@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
+from delivery import Delivery
 from purchasing import Purchases, optimize
 from stock import Stock, demo
 
@@ -109,8 +110,9 @@ class Window(QWidget):
                            button("Entrée", lambda: self.move_units(1)), button("Journal", self.history)))
         self.deliveries = QComboBox()
         self.deliveries.setMinimumWidth(420)
-        self.receive = button("Confirmer la réception", self.arrive)
-        root.addLayout(row(label("Livraisons"), self.deliveries, self.receive))
+        self.receive = button("Tout recevoir", self.arrive)
+        root.addLayout(row(label("Livraisons"), self.deliveries, self.receive,
+                           button("Partiel ou report", self.split)))
         self.refresh()
 
     def create(self):
@@ -141,9 +143,10 @@ class Window(QWidget):
         self.items = []
         self.table.setRowCount(0)
         self.deliveries.clear()
-        for key, code, units, eta, cost in self.planner.pending():
+        self.pending = self.planner.pending()
+        for key, code, units, eta, cost in self.pending:
             note = " · à vérifier" if eta <= date.today().isoformat() else ""
-            self.deliveries.addItem(f"{code}   ·   {units} unités   ·   {eta}   ·   {money(cost)}{note}", key)
+            self.deliveries.addItem(f"{code}   ·   {units} unités   ·   {eta}   ·   commande {money(cost)}{note}", key)
         self.receive.setEnabled(bool(self.deliveries.count()))
         self.limit = round(self.budget.value()*100)
         self.stress = self.scenario.value()
@@ -230,11 +233,23 @@ class Window(QWidget):
                 self.budget.setValue((self.limit-total)/100)
             self.action(apply)
 
+    def split(self):
+        index = self.deliveries.currentIndex()
+        if index < 0:
+            return
+        row = self.pending[index]
+        item = next((x for x in self.items if x.code == row[1]), None)
+        dialog = Delivery(row, item, self.stress, self)
+        if dialog.exec():
+            self.action(lambda: self.planner.receive(
+                row[0], dialog.quantity.value(), dialog.eta.date().toPython(), row))
+
     def arrive(self):
         key = self.deliveries.currentData()
         if key and QMessageBox.question(self, "Livraison reçue en totalité ?",
                                         self.deliveries.currentText()) == QMessageBox.Yes:
-            self.action(lambda: self.planner.receive(key))
+            row = self.pending[self.deliveries.currentIndex()]
+            self.action(lambda: self.planner.receive(key, expected=row))
 
 
 if __name__ == "__main__":

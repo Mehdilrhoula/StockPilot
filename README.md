@@ -32,3 +32,11 @@ Un second moteur, déterministe, compare les lots par programmation dynamique. I
 ## Validation
 
 Exécuter `.venv/bin/python -m unittest`. Douze tests sous Linux avec Qt hors écran, dont comparaison à une recherche exhaustive sur 40 jeux synthétiques, scanner simulé au clavier, variation de demande, commande et réception. Aucun lecteur physique testé.
+
+## Livraison fractionnée ou retardée
+
+Dans la démo, enregistrer le plan puis sélectionner une livraison et « Partiel ou report ». Saisir les unités réellement arrivées ou zéro pour déplacer la date seule. Le solde doit avoir une date future. La projection compare les ventes non servies avant et après modification avec le scénario de demande actif, hors achats proposés. Le montant indiqué reste celui de la commande complète.
+
+Les mouvements et le journal des réceptions sont enregistrés ensemble sous verrou SQLite. La table receipts est ajoutée au premier lancement. Les anciennes commandes clôturées restent clôturées sans reconstitution des réceptions historiques. Aucune commande externe ni modification de facture.
+
+![Réception simulée](livraison.png)

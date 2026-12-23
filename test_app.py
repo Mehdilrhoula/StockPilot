@@ -42,3 +42,22 @@ class Workflow(unittest.TestCase):
         self.assertEqual(w.deliveries.count(), 3)
         w.arrive()
         self.assertEqual(w.deliveries.count(), 2)
+
+    @patch.object(QMessageBox, "question", return_value=QMessageBox.Yes)
+    def test_split(self, _):
+        from PySide6.QtCore import QTimer
+        w = self.window
+        w.commit()
+        key, code, units, _, _ = w.pending[0]
+        before = next(x.units for x in w.items if x.code == code)
+
+        def partial():
+            dialog = self.app.activeModalWidget()
+            dialog.quantity.setValue(2)
+            dialog.eta.setDate(dialog.eta.date().addDays(3))
+            dialog.confirm.click()
+
+        QTimer.singleShot(0, partial)
+        w.split()
+        self.assertEqual(next(x.units for x in w.items if x.code == code), before + 2)
+        self.assertEqual(next(r[2] for r in w.pending if r[0] == key), units - 2)

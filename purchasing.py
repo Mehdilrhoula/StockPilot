@@ -102,6 +102,10 @@ class Purchases:
             CREATE TABLE IF NOT EXISTS incoming(
                 id INTEGER PRIMARY KEY, code TEXT REFERENCES products(code),
                 qty INTEGER CHECK(qty>0), eta TEXT, cost INTEGER, received TEXT);
+            CREATE TABLE IF NOT EXISTS receipts(
+                delivery INTEGER REFERENCES incoming(id), day TEXT,
+                units INTEGER CHECK(units>0));
+            CREATE INDEX IF NOT EXISTS receipt_delivery ON receipts(delivery);
         """)
 
     def terms(self, code, pack, price, margin, manual=None):
@@ -111,7 +115,9 @@ class Purchases:
 
     def pending(self):
         return self.db.execute(
-            "SELECT id,code,qty,eta,cost FROM incoming WHERE received IS NULL ORDER BY eta,id"
+            """SELECT id, code, qty - COALESCE(SUM(units),0), eta, cost
+               FROM incoming LEFT JOIN receipts ON delivery=id
+               WHERE received IS NULL GROUP BY id ORDER BY eta,id"""
         ).fetchall()
 
     def supplies(self):
@@ -142,14 +148,30 @@ class Purchases:
                     self.db.execute("INSERT INTO incoming(code,qty,eta,cost) VALUES(?,?,?,?)",
                                     (item.code, choice.packs * item.pack, eta.isoformat(), choice.cost))
 
-    def receive(self, key):
+    def receive(self, key, units=None, eta=None, expected=None):
+        """Zéro unité permet de reporter une livraison sans mouvement de stock."""
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            row = self.db.execute(
-                "SELECT code,qty FROM incoming WHERE id=? AND received IS NULL", (key,)
-            ).fetchone()
+            row = next((r for r in self.pending() if r[0] == key), None)
             if not row:
                 raise ValueError("Réception déjà enregistrée.")
-            stamp = date.today().isoformat()
-            self.db.execute("INSERT INTO moves(code,day,delta) VALUES(?,?,?)", (row[0], stamp, row[1]))
-            self.db.execute("UPDATE incoming SET received=? WHERE id=?", (stamp, key))
+            if expected is not None and row != expected:
+                raise ValueError("Livraison modifiée. Vérifiez le nouveau solde.")
+            _, code, remaining, previous, _ = row
+            if units is None:
+                units = remaining
+            if type(units) is not int or not 0 <= units <= remaining:
+                raise ValueError("Quantité reçue incorrecte.")
+            today = date.today()
+            stamp = today.isoformat()
+            if units < remaining:
+                if type(eta) is not date or eta <= today:
+                    raise ValueError("Indiquez une date future pour le solde.")
+                if not units and eta.isoformat() == previous:
+                    raise ValueError("Aucune modification de la livraison.")
+                self.db.execute("UPDATE incoming SET eta=? WHERE id=?", (eta.isoformat(), key))
+            else:
+                self.db.execute("UPDATE incoming SET received=? WHERE id=?", (stamp, key))
+            if units:
+                self.db.execute("INSERT INTO moves(code,day,delta) VALUES(?,?,?)", (code, stamp, units))
+                self.db.execute("INSERT INTO receipts VALUES(?,?,?)", (key, stamp, units))

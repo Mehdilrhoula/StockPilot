@@ -45,3 +45,29 @@ class PurchasingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             planner.receive(1)
         self.assertEqual(next(stock.inventory())[2], 14)
+
+    def test_partial_delivery(self):
+        from datetime import date, timedelta
+        stock = Stock()
+        self.addCleanup(stock.db.close)
+        planner = Purchases(stock)
+        stock.create("A", "Café", 0, 1)
+        planner.terms("A", 14, 100, 20, 1)
+        items = list(planner.supplies())
+        planner.confirm(items, 100, 100, optimize(items, 100))
+        original = planner.pending()[0]
+        tomorrow = date.today() + timedelta(days=1)
+        planner.receive(1, 4, tomorrow, original)
+        self.assertEqual(next(planner.supplies()).arrivals, ((1, 10),))
+        with self.assertRaises(ValueError):
+            planner.receive(1, 4, tomorrow, original)
+        for qty, eta in [(11, tomorrow), (-1, tomorrow), (2, date.today()), (0, tomorrow)]:
+            with self.assertRaises(ValueError):
+                planner.receive(1, qty, eta)
+        planner.receive(1, 0, tomorrow + timedelta(days=7))
+        self.assertEqual(next(planner.supplies()).units, 4)
+        self.assertEqual(simulate(next(planner.supplies()), 0), (3, 5))
+        planner.receive(1)
+        self.assertEqual(next(planner.supplies()).units, 14)
+        self.assertEqual(planner.pending(), [])
+        self.assertEqual(stock.db.execute("SELECT SUM(units) FROM receipts").fetchone()[0], 14)
